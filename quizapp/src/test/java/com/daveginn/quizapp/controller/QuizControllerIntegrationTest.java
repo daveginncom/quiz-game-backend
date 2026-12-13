@@ -141,7 +141,7 @@ class QuizControllerIntegrationTest {
     }
 
     @Test
-    void deleteQuiz_ShouldRetainQuizDataAndHideItFromTheApi() throws Exception {
+    void deleteQuiz_ShouldRetainQuizDataAndListItOnlyWhenRequested() throws Exception {
         Long quizId = testQuiz.getId();
         Question question = testQuiz.getQuestions().getFirst();
         Long questionId = question.getId();
@@ -168,6 +168,18 @@ class QuizControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].title").value("Active Quiz"));
+        mockMvc.perform(get("/api/quizzes").queryParam("includeDeleted", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Active Quiz"));
+        mockMvc.perform(get("/api/quizzes").queryParam("includeDeleted", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].id").value(quizId))
+                .andExpect(jsonPath("$[0].questionCount").value(1))
+                .andExpect(jsonPath("$[0].deletedAt").isString())
+                .andExpect(jsonPath("$[1].title").value("Active Quiz"))
+                .andExpect(jsonPath("$[1].deletedAt").doesNotExist());
         mockMvc.perform(get("/api/quizzes/{id}", quizId))
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/quizzes/{id}/play", quizId))

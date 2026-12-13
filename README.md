@@ -239,7 +239,8 @@ See [CI/CD Workflows](.github/workflows/README.md) for detailed secret setup.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/quizzes` | Get all quizzes with questions and choices |
+| GET | `/api/quizzes` | List active quiz summaries with question counts |
+| GET | `/api/quizzes?includeDeleted=true` | List active and archived quiz summaries. Archived quizzes include `deletedAt`. |
 | GET | `/api/quizzes/{id}` | Get specific quiz by ID |
 | POST | `/api/quizzes` | Create a new quiz |
 | PUT | `/api/quizzes/{id}` | Update an existing quiz |

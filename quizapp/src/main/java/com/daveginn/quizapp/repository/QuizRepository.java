@@ -23,13 +23,13 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
     Optional<Quiz> findActiveQuizForUpdate(@Param("id") Long id);
 
     /**
-     * Get active quizzes with their question counts in a single efficient query.
-     * Returns Object[] with: [Quiz ID, Title, Question Count]
+     * Get quiz summaries with question counts, optionally including soft-deleted quizzes.
+     * Returns Object[] with: [Quiz ID, Title, Question Count, Deletion Timestamp]
      */
-    @Query("SELECT q.id, q.title, COUNT(qu) " +
+    @Query("SELECT q.id, q.title, COUNT(qu), q.deletedAt " +
             "FROM Quiz q LEFT JOIN q.questions qu " +
-            "WHERE q.deletedAt IS NULL " +
-            "GROUP BY q.id, q.title " +
+            "WHERE q.deletedAt IS NULL OR :includeDeleted = TRUE " +
+            "GROUP BY q.id, q.title, q.deletedAt " +
             "ORDER BY q.id")
-    List<Object[]> findAllWithQuestionCount();
+    List<Object[]> findAllWithQuestionCount(@Param("includeDeleted") boolean includeDeleted);
 }
