@@ -24,7 +24,7 @@ public class QuizService {
 
     @Transactional(readOnly = true)
     public List<Quiz> getAllQuizzes() {
-        return quizRepository.findAll();
+        return quizRepository.findAllByDeletedAtIsNull();
     }
 
     /**
@@ -46,7 +46,7 @@ public class QuizService {
 
     @Transactional(readOnly = true)
     public Optional<Quiz> getQuizById(Long id) {
-        return quizRepository.findById(id)
+        return quizRepository.findByIdAndDeletedAtIsNull(id)
                 .map(quiz -> {
                     // Force fetch questions and choices within transaction
                     quiz.getQuestions().size();
@@ -56,6 +56,7 @@ public class QuizService {
     }
 
     public Quiz createQuiz(Quiz quiz) {
+        quiz.setId(null);
         // Set up bidirectional relationships
         if (quiz.getQuestions() != null) {
             for (Question question : quiz.getQuestions()) {
@@ -71,7 +72,7 @@ public class QuizService {
     }
 
     public Optional<Quiz> updateQuiz(Long id, Quiz updatedQuiz) {
-        return quizRepository.findById(id)
+        return quizRepository.findActiveQuizForUpdate(id)
                 .map(existingQuiz -> {
                     existingQuiz.setTitle(updatedQuiz.getTitle());
                     
@@ -97,11 +98,12 @@ public class QuizService {
     }
 
     public boolean deleteQuiz(Long id) {
-        if (quizRepository.existsById(id)) {
-            quizRepository.deleteById(id);
-            return true;
-        }
-        return false;
+        return quizRepository.findActiveQuizForUpdate(id)
+                .map(quiz -> {
+                    quiz.markDeleted();
+                    return true;
+                })
+                .orElse(false);
     }
 
     /**
@@ -109,7 +111,7 @@ public class QuizService {
      */
     @Transactional(readOnly = true)
     public Optional<QuizPlayDTO> getQuizForPlay(Long id) {
-        return quizRepository.findById(id)
+        return quizRepository.findByIdAndDeletedAtIsNull(id)
                 .map(quiz -> {
                     // Force fetch questions and choices within transaction
                     quiz.getQuestions().size();
@@ -123,7 +125,7 @@ public class QuizService {
      */
     @Transactional(readOnly = true)
     public Optional<AnswerResultDTO> validateAnswer(Long quizId, Long questionId, Long choiceId) {
-        return quizRepository.findById(quizId)
+        return quizRepository.findByIdAndDeletedAtIsNull(quizId)
                 .flatMap(quiz -> {
                     // Force fetch questions and choices within transaction
                     quiz.getQuestions().forEach(q -> q.getChoices().size());

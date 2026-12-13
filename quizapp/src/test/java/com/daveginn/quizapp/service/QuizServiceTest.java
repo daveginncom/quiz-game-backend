@@ -60,7 +60,7 @@ class QuizServiceTest {
     void getAllQuizzes_ShouldReturnAllQuizzes() {
         // Given
         List<Quiz> quizzes = List.of(testQuiz);
-        when(quizRepository.findAll()).thenReturn(quizzes);
+        when(quizRepository.findAllByDeletedAtIsNull()).thenReturn(quizzes);
 
         // When
         List<Quiz> result = quizService.getAllQuizzes();
@@ -68,13 +68,13 @@ class QuizServiceTest {
         // Then
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getTitle()).isEqualTo("Test Quiz");
-        verify(quizRepository, times(1)).findAll();
+        verify(quizRepository, times(1)).findAllByDeletedAtIsNull();
     }
 
     @Test
     void getQuizById_WhenQuizExists_ShouldReturnQuiz() {
         // Given
-        when(quizRepository.findById(1L)).thenReturn(Optional.of(testQuiz));
+        when(quizRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(testQuiz));
 
         // When
         Optional<Quiz> result = quizService.getQuizById(1L);
@@ -82,20 +82,20 @@ class QuizServiceTest {
         // Then
         assertThat(result).isPresent();
         assertThat(result.get().getTitle()).isEqualTo("Test Quiz");
-        verify(quizRepository, times(1)).findById(1L);
+        verify(quizRepository, times(1)).findByIdAndDeletedAtIsNull(1L);
     }
 
     @Test
     void getQuizById_WhenQuizDoesNotExist_ShouldReturnEmpty() {
         // Given
-        when(quizRepository.findById(999L)).thenReturn(Optional.empty());
+        when(quizRepository.findByIdAndDeletedAtIsNull(999L)).thenReturn(Optional.empty());
 
         // When
         Optional<Quiz> result = quizService.getQuizById(999L);
 
         // Then
         assertThat(result).isEmpty();
-        verify(quizRepository, times(1)).findById(999L);
+        verify(quizRepository, times(1)).findByIdAndDeletedAtIsNull(999L);
     }
 
     @Test
@@ -119,7 +119,7 @@ class QuizServiceTest {
         updatedQuiz.setTitle("Updated Quiz");
         updatedQuiz.setQuestions(new ArrayList<>());
 
-        when(quizRepository.findById(1L)).thenReturn(Optional.of(testQuiz));
+        when(quizRepository.findActiveQuizForUpdate(1L)).thenReturn(Optional.of(testQuiz));
         when(quizRepository.save(any(Quiz.class))).thenReturn(testQuiz);
 
         // When
@@ -128,7 +128,7 @@ class QuizServiceTest {
         // Then
         assertThat(result).isPresent();
         assertThat(result.get().getTitle()).isEqualTo("Updated Quiz");
-        verify(quizRepository, times(1)).findById(1L);
+        verify(quizRepository, times(1)).findActiveQuizForUpdate(1L);
         verify(quizRepository, times(1)).save(any(Quiz.class));
     }
 
@@ -138,43 +138,40 @@ class QuizServiceTest {
         Quiz updatedQuiz = new Quiz();
         updatedQuiz.setTitle("Updated Quiz");
 
-        when(quizRepository.findById(999L)).thenReturn(Optional.empty());
+        when(quizRepository.findActiveQuizForUpdate(999L)).thenReturn(Optional.empty());
 
         // When
         Optional<Quiz> result = quizService.updateQuiz(999L, updatedQuiz);
 
         // Then
         assertThat(result).isEmpty();
-        verify(quizRepository, times(1)).findById(999L);
+        verify(quizRepository, times(1)).findActiveQuizForUpdate(999L);
         verify(quizRepository, never()).save(any(Quiz.class));
     }
 
     @Test
     void deleteQuiz_WhenQuizExists_ShouldReturnTrue() {
         // Given
-        when(quizRepository.existsById(1L)).thenReturn(true);
-        doNothing().when(quizRepository).deleteById(1L);
+        when(quizRepository.findActiveQuizForUpdate(1L)).thenReturn(Optional.of(testQuiz));
 
         // When
         boolean result = quizService.deleteQuiz(1L);
 
         // Then
         assertThat(result).isTrue();
-        verify(quizRepository, times(1)).existsById(1L);
-        verify(quizRepository, times(1)).deleteById(1L);
+        verify(quizRepository).findActiveQuizForUpdate(1L);
     }
 
     @Test
     void deleteQuiz_WhenQuizDoesNotExist_ShouldReturnFalse() {
         // Given
-        when(quizRepository.existsById(999L)).thenReturn(false);
+        when(quizRepository.findActiveQuizForUpdate(999L)).thenReturn(Optional.empty());
 
         // When
         boolean result = quizService.deleteQuiz(999L);
 
         // Then
         assertThat(result).isFalse();
-        verify(quizRepository, times(1)).existsById(999L);
-        verify(quizRepository, never()).deleteById(any());
+        verify(quizRepository).findActiveQuizForUpdate(999L);
     }
 }

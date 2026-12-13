@@ -243,7 +243,7 @@ See [CI/CD Workflows](.github/workflows/README.md) for detailed secret setup.
 | GET | `/api/quizzes/{id}` | Get specific quiz by ID |
 | POST | `/api/quizzes` | Create a new quiz |
 | PUT | `/api/quizzes/{id}` | Update an existing quiz |
-| DELETE | `/api/quizzes/{id}` | Delete a quiz |
+| DELETE | `/api/quizzes/{id}` | Soft-delete a quiz. Returns `204` for an active quiz and `404` if it is missing or already deleted. |
 
 **Example Response:**
 ```json

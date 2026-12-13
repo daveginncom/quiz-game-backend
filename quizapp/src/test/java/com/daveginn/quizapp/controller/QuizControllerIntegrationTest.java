@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -19,6 +20,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -37,6 +39,9 @@ class QuizControllerIntegrationTest {
 
     @Autowired
     private QuizRepository quizRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private Quiz testQuiz;
 
@@ -136,12 +141,54 @@ class QuizControllerIntegrationTest {
     }
 
     @Test
-    void deleteQuiz_WhenQuizExists_ShouldReturn204() throws Exception {
-        mockMvc.perform(delete("/api/quizzes/{id}", testQuiz.getId()))
-                .andExpect(status().isNoContent());
+    void deleteQuiz_ShouldRetainQuizDataAndHideItFromTheApi() throws Exception {
+        Long quizId = testQuiz.getId();
+        Question question = testQuiz.getQuestions().getFirst();
+        Long questionId = question.getId();
+        Long choiceId = question.getChoices().getFirst().getId();
+        Quiz activeQuiz = new Quiz();
+        activeQuiz.setTitle("Active Quiz");
+        quizRepository.save(activeQuiz);
 
-        // Verify it was actually deleted
-        mockMvc.perform(get("/api/quizzes/{id}", testQuiz.getId()))
+        mockMvc.perform(delete("/api/quizzes/{id}", quizId))
+                .andExpect(status().isNoContent());
+        quizRepository.flush();
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM quizzes WHERE id = ? AND deleted_at IS NOT NULL", Integer.class, quizId))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM questions WHERE id = ? AND quiz_id = ?", Integer.class, questionId, quizId))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM choices WHERE question_id = ?", Integer.class, questionId))
+                .isEqualTo(2);
+
+        mockMvc.perform(get("/api/quizzes"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Active Quiz"));
+        mockMvc.perform(get("/api/quizzes/{id}", quizId))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/quizzes/{id}/play", quizId))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/quizzes/{quizId}/questions/{questionId}/submit", quizId, questionId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"choiceId\": " + choiceId + "}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/quizzes/{id}", quizId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\": \"Updated quiz\"}"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/quizzes/{id}", quizId))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/quizzes")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"id\": " + quizId + ", \"title\": \"New quiz\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(not(quizId.intValue())));
+        mockMvc.perform(get("/api/quizzes/{id}", quizId))
                 .andExpect(status().isNotFound());
     }
 
