@@ -73,10 +73,10 @@ public class QuizController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @Operation(summary = "Delete a quiz", description = "Delete a quiz by ID")
+    @Operation(summary = "Soft-delete a quiz", description = "Hide a quiz from the API while retaining its questions and choices in the database.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "204", description = "Quiz deleted successfully"),
-            @ApiResponse(responseCode = "404", description = "Quiz not found")
+            @ApiResponse(responseCode = "404", description = "Quiz not found or already deleted")
     })
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteQuiz(
