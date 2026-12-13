@@ -8,6 +8,7 @@ import com.daveginn.quizapp.repository.QuizRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -32,14 +33,15 @@ public class QuizService {
      * Uses a single optimized query with GROUP BY to get question counts.
      */
     @Transactional(readOnly = true)
-    public List<QuizSummaryDTO> getAllQuizSummaries() {
-        List<Object[]> results = quizRepository.findAllWithQuestionCount();
+    public List<QuizSummaryDTO> getAllQuizSummaries(boolean includeDeleted) {
+        List<Object[]> results = quizRepository.findAllWithQuestionCount(includeDeleted);
 
         return results.stream()
                 .map(row -> new QuizSummaryDTO(
                         (Long) row[0], // id
                         (String) row[1], // title
-                        ((Long) row[2]).intValue() // question count
+                        ((Long) row[2]).intValue(), // question count
+                        (LocalDateTime) row[3] // deleted at
                 ))
                 .collect(Collectors.toList());
     }

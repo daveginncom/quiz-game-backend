@@ -30,11 +30,13 @@ public class QuizController {
         this.quizService = quizService;
     }
 
-    @Operation(summary = "Get all quizzes", description = "Retrieve a list of all available quizzes as summaries (no questions). Use /play endpoint to get questions for gameplay.")
+    @Operation(summary = "Get all quizzes", description = "List quiz summaries. Archived quizzes are included when includeDeleted is true. Use the /play endpoint to get questions for gameplay.")
     @ApiResponse(responseCode = "200", description = "Successfully retrieved list of quiz summaries")
     @GetMapping
-    public ResponseEntity<List<QuizSummaryDTO>> getAllQuizzes() {
-        return ResponseEntity.ok(quizService.getAllQuizSummaries());
+    public ResponseEntity<List<QuizSummaryDTO>> getAllQuizzes(
+            @Parameter(description = "Include soft-deleted quizzes")
+            @RequestParam(name = "includeDeleted", defaultValue = "false") boolean includeDeleted) {
+        return ResponseEntity.ok(quizService.getAllQuizSummaries(includeDeleted));
     }
 
     @Operation(summary = "Get quiz by ID", description = "Retrieve a specific quiz with full details including correct answers. Use for admin/editing purposes only.")
