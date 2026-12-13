@@ -259,11 +259,11 @@ jobs:
           RUNNER_IP=$(curl -s https://api.ipify.org)
           echo "Runner IP: $RUNNER_IP"
           az postgres flexible-server firewall-rule create \
-            --resource-group $RESOURCE_GROUP \
-            --name $POSTGRES_SERVER \
-            --rule-name "AllowGitHubActions" \
-            --start-ip-address $RUNNER_IP \
-            --end-ip-address $RUNNER_IP
+            --resource-group "$RESOURCE_GROUP" \
+            --server-name "$POSTGRES_SERVER" \
+            --name "AllowGitHubActions" \
+            --start-ip-address "$RUNNER_IP" \
+            --end-ip-address "$RUNNER_IP"
 
       - name: Get PostgreSQL Password from Key Vault
         id: get_postgres_password
@@ -294,9 +294,9 @@ jobs:
           POSTGRES_SERVER: ${{ env.POSTGRES_SERVER_NAME }}
         run: |
           az postgres flexible-server firewall-rule delete \
-            --resource-group $RESOURCE_GROUP \
-            --name $POSTGRES_SERVER \
-            --rule-name "AllowGitHubActions" \
+            --resource-group "$RESOURCE_GROUP" \
+            --server-name "$POSTGRES_SERVER" \
+            --name "AllowGitHubActions" \
             --yes
 
   deploy-app:
